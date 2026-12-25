@@ -103,17 +103,24 @@ async function saveBuy(){const pa=PT.find(p=>p.code==v('pt').split(' · ')[0].tr
 
 /* ---------- PELLET / FOUNDRY / DROSS (entries) ---------- */
 const DK=['Sent for processing','Remelt','Sell dross'];
+let dk=DK[0];
+const DF={
+ 'Sent for processing':[['kg','Dross sent kg'],['back','Metal returned kg'],['chg','Processing charge ₹/kg'],['tr','Transport ₹']],
+ 'Remelt':[['kg','Dross remelted kg'],['back','Ingot recovered kg'],['pel','Pellet used kg'],['chg','Remelting charge ₹/kg'],['tr','Transport ₹']],
+ 'Sell dross':[['kg','Dross sold kg'],['rate','Selling rate ₹/kg']]
+};
+function ROUTE(){return `<label>Dross operation<select id="drossRoute" onchange="dk=this.value;render()">${DK.map(x=>`<option value="${esc(x)}" ${dk===x?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;}
 const FD={pellet:[['sup','Supplier','text'],['kg','Weight kg'],['rate','Rate ₹/kg'],['tr','Transport ₹']],
  dross:[],
  foundry:[['pel','Pellet used kg'],['ing','Ingot output kg'],['dr','Dross output kg'],['labr','Labour ₹ per kg of input'],['oth','Other cost ₹ (power etc.)']]};
 const TT={pellet:'🔥 Pellet purchase',foundry:'🏭 Melting (foundry)',dross:'♻️ Dross'};
 const sm0=(m,d)=>m=='pellet'?`${esc(d.sup||'')} ${fm(d.kg)} kg @ ₹${fm(d.rate,2)} · transport ₹${fm(d.tr)}`:m=='foundry'?`${Object.entries(d.use||{}).map(([k,x])=>esc(k)+' '+fm(x)).join(' + ')} → ingot ${fm(d.ing)} · dross ${fm(d.dr)} · pellet ${fm(d.pel)} · labour ₹${fm(d.labr,2)}/kg`:`${esc(d.kind)} · ${fm(d.kg)} kg`+(d.kind==DK2[3]?` @ ₹${fm(d.rate,2)}/kg`:` → ${fm(d.back)} kg · charge ₹${fm(d.chg,2)}/kg · transport ₹${fm(d.tr)}`);
-async function modView(m){await loadData();const{data}=await SB.from('entries').select('*').eq('module',m).eq('deleted',false).order('created_at',{ascending:false}).limit(25),own=ed&&ed.module==m,d=own?ed.data:{};if(own&&m=='dross')dk=d.kind;
+async function modView(m){await loadData();const{data}=await SB.from('entries').select('*').eq('module',m).eq('deleted',false).order('created_at',{ascending:false}).limit(25),own=ed&&ed.module==m,d=own?ed.data:{};if(own&&m=='dross')dk=d.kind||DK[0];else if(m=='dross'&&!own&&!DK.includes(dk))dk=DK[0];
  const f=([k,l,t,o])=>t=='sel'?`<label>${l}<select id="${k}">${o.map(x=>`<option ${d[k]==x?'selected':''}>${x}</option>`).join('')}</select></label>`:fld(k,l,t||'number',val(d[k]));
  const use=m=='foundry'?'<h3>Which item, how many kg charged</h3>'+itemInputs().map(([x,id])=>fld(id,esc(x)+' kg','number',val(d.use&&d.use[x]))).join(''):'',sp=m=='dross'?DF[dk]:FD[m];
  return`<h2>${TT[m]}${m=='dross'?' – '+esc(dk):''}</h2><div class="cd">${wn()}<h3 style="margin-top:0">Stock now</h3><div class="sg" id="stk" style="margin-bottom:10px">${stkHTML(m)}</div>${m=='dross'?ROUTE():''}${fld('dt','Date','date',`value="${own?ed.date:today()}"`)}${use}${sp.map(f).join('')}<button class="pr" onclick="saveMod('${m}')">${ed?'Update':'Save'}</button></div>
  <h3>Recent entries</h3><div class="cd">${(data||[]).map(r=>`<div class="it"><b>${dm(r.date)}</b>${rowBtns('entries',r.id)}<br>${sm(m,r.data)}</div>`).join('')||'<small>No entries yet</small>'}</div>`}
-async function saveMod(m){const data={};FD[m].forEach(([k,,t])=>{data[k]=t=='text'||t=='sel'?v(k):n(v(k))});
+async function saveMod(m){const data={};const fields=m=='dross'?DF[dk]:FD[m];fields.forEach(([k,,t])=>{data[k]=t=='text'||t=='sel'?v(k):n(v(k))});if(m=='dross')data.kind=dk;
  if(m=='foundry'){data.use={};IT.filter(i=>i.active).forEach(i=>{const k=n(v('u'+i.id));if(k>0)data.use[i.name]=k});if(!Object.keys(data.use).length||data.ing<=0)return toast('Enter item kg and ingot kg')}
  else if(!(data.kg>0))return toast('Enter weight kg');
  if(!(await chk('entries',{module:m,date:v('dt'),data,id:ed&&ed.module==m?ed.id:'new'})))return;
