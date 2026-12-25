@@ -36,7 +36,7 @@ nav button{flex:0 0 auto;min-width:68px;padding:9px 8px;background:none;border:0
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
 <script>
 /* Supabase connection (publishable key is safe in the browser; data is protected by the RLS rules in schema.sql) */
-const CFG={url:'https://wwbrofqmhugqxvoxsmrl.supabase.co',key:'sb_publishable_2iALDVxOwKF7r1yWeirlRQ_Uqe47Xps'};
+const CFG={url:'https://wwbrofqmhugqxvoxsmrl.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3YnJvZnFtaHVncXh2b3hzbXJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgyMDAxODAsImV4cCI6MjExMzc3NjE4MH0.kXGP1wGbse6DLSuEikYPtZFwAhOia4YruqICP0IEE9Y'};
 const SB=supabase.createClient(CFG.url,CFG.key);
 const $=s=>document.querySelector(s),v=id=>(document.getElementById(id)||{}).value||'',n=x=>parseFloat(x)||0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
